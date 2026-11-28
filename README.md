@@ -21,6 +21,41 @@ A public-safe Java automation example inspired by reusable patterns in an existi
 | Log4j2 | `ScenarioHooks`, `log4j2.xml` | Scenario lifecycle logging |
 | Jenkins and GitHub Actions | `Jenkinsfile`, `.github/workflows/ci.yml` | CI execution and publishing test/report artifacts |
 
+## Framework architecture
+
+```mermaid
+flowchart LR
+    CI["Jenkins / GitHub Actions"] --> MVN["Maven profile"]
+    MVN --> SUITE["TestNG suite XML"]
+    FEATURES["Gherkin feature files"] --> RUNNER["CucumberTestRunner<br/>TestNG DataProvider"]
+    SUITE --> RUNNER
+
+    RUNNER --> HOOKS["ScenarioHooks<br/>@ui setup and cleanup"]
+    RUNNER --> STEPS["Step definitions"]
+    STEPS --> CONTEXT["TestContext<br/>scenario-scoped objects"]
+    CONTEXT --> PAGES["Page objects<br/>DemoPage / StorePage"]
+    PAGES --> COMMON["Shared helpers<br/>waits, browser, form, Excel"]
+
+    CONFIG["ConfigReader<br/>test-data.properties"] --> HOOKS
+    CONFIG --> DRIVER["DriverManager"]
+    HOOKS --> SERVER["DemoSiteServer"]
+    SERVER --> HTML["demo.html / store.html"]
+    HOOKS --> DRIVER
+    DRIVER --> LOCAL["Local browser"]
+    DRIVER --> REMOTE["BrowserStack browser"]
+    SERVER -. "local tunnel in remote mode" .-> REMOTE
+
+    STEPS --> STREAMS["Java Streams scenario<br/>no browser hook"]
+    STEPS --> XLSX["ExcelDataUtils"]
+    XLSX --> WORKBOOK["products.xlsx"]
+
+    RUNNER --> REPORTS["Cucumber + Extent reports"]
+    HOOKS --> EVIDENCE["Failure screenshots + Log4j2"]
+    COMMON -. "optional helpers" .-> OPTIONAL["MailboxActions / DatabaseActions"]
+```
+
+UI scenarios pass from Gherkin through step definitions and page objects to the shared helpers. The Java Streams scenario runs without starting a browser. Mailbox and database helpers are available for examples but aren’t invoked by the included scenarios.
+
 ## Reusable helper methods
 
 The `common` source tree contains the generic helpers inspired by the shared code:
