@@ -25,7 +25,9 @@ A public-safe Java automation example inspired by reusable patterns in an existi
 
 ```mermaid
 flowchart LR
-    CI["Jenkins / GitHub Actions"] --> MVN["Maven profile"]
+    LOCALRUN["Local terminal<br/>mvn clean test"] --> MVN["Maven profile"]
+    JENKINS["Jenkins job<br/>RUN_MODE: local or BrowserStack"] --> MVN
+    GHA["GitHub Actions"] --> MVN
     MVN --> SUITE["TestNG suite XML"]
     FEATURES["Gherkin feature files"] --> RUNNER["CucumberTestRunner<br/>TestNG DataProvider"]
     SUITE --> RUNNER
@@ -41,9 +43,11 @@ flowchart LR
     HOOKS --> SERVER["DemoSiteServer"]
     SERVER --> HTML["demo.html / store.html"]
     HOOKS --> DRIVER
-    DRIVER --> LOCAL["Local browser"]
+    DRIVER --> LOCAL["Browser on test host<br/>developer PC or CI agent"]
     DRIVER --> REMOTE["BrowserStack browser"]
-    SERVER -. "local tunnel in remote mode" .-> REMOTE
+    HOOKS --> TUNNEL["BrowserStackTunnel<br/>remote mode"]
+    SERVER -. "demo page through tunnel" .-> TUNNEL
+    TUNNEL -.-> REMOTE
 
     STEPS --> STREAMS["Java Streams scenario<br/>no browser hook"]
     STEPS --> XLSX["ExcelDataUtils"]
@@ -54,7 +58,7 @@ flowchart LR
     COMMON -. "optional helpers" .-> OPTIONAL["MailboxActions / DatabaseActions"]
 ```
 
-UI scenarios pass from Gherkin through step definitions and page objects to the shared helpers. The Java Streams scenario runs without starting a browser. Mailbox and database helpers are available for examples but aren’t invoked by the included scenarios.
+Run with Maven from a local terminal or let Jenkins run the Maven job. In local mode, the browser opens on the machine executing the tests, such as your computer or a Jenkins agent. In BrowserStack mode, the test process starts the local tunnel and serves the demo page to a remote browser. GitHub Actions uses the same Maven path. UI scenarios pass from Gherkin through step definitions and page objects to the shared helpers. The Java Streams scenario runs without starting a browser. Mailbox and database helpers are available for examples but aren’t invoked by the included scenarios.
 
 ## Reusable helper methods
 
