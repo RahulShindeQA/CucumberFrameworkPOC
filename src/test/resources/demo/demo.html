@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Automation Interaction Demo</title>
+  <style>
+    body { font: 16px Arial, sans-serif; margin: 2rem auto; max-width: 760px; line-height: 1.5; }
+    label { display: block; margin-top: 1rem; }
+    input, select, button { font: inherit; padding: .5rem; }
+    #confirmation { margin-top: 1rem; color: #176b36; }
+    .spacer { height: 720px; display: grid; place-items: center; background: #f3f5f7; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Automation Interaction Demo</h1>
+    <p>Practice entering text, selecting an option, submitting a form, scrolling, and switching child windows.</p>
+    <form id="demo-form">
+      <label for="name">Name</label>
+      <input id="name" name="name" autocomplete="off" required>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="off" required>
+      <label for="country">Country</label>
+      <select id="country" name="country">
+        <option value="">Choose a country</option>
+        <option value="India">India</option>
+        <option value="Canada">Canada</option>
+        <option value="Japan">Japan</option>
+      </select>
+      <button id="submit-form" type="submit">Submit details</button>
+    </form>
+    <p id="confirmation" role="status" aria-live="polite"></p>
+    <div class="spacer">Scroll down to open the child window</div>
+    <button id="open-child" type="button">Open child window</button>
+  </main>
+  <script>
+    document.getElementById('demo-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const name = document.getElementById('name').value;
+      const country = document.getElementById('country').value;
+      document.getElementById('confirmation').textContent = `Thanks, ${name} (${country})`;
+    });
+    document.getElementById('open-child').addEventListener('click', () => {
+      const child = window.open('', 'demo-child', 'width=500,height=350');
+      child.document.write('<!doctype html><html><head><title>Child Window Demo</title></head><body><h1 id="child-heading">Child window is open</h1></body></html>');
+      child.document.close();
+    });
+  </script>
+</body>
+</html>

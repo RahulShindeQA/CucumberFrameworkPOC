@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo Shop</title>
+  <style>
+    body { font: 16px/1.5 Arial, sans-serif; margin: 3rem auto; max-width: 48rem; padding: 0 1rem; color: #182230; }
+    .product, #cart { border: 1px solid #cbd5e1; border-radius: .5rem; margin: 1rem 0; padding: 1rem; }
+    button { background: #155eef; border: 0; border-radius: .25rem; color: white; cursor: pointer; padding: .6rem 1rem; }
+    button:focus { outline: 3px solid #84caff; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Demo Shop</h1>
+    <section aria-label="Products">
+      <article class="product">
+        <h2>Notebook</h2>
+        <button type="button" data-product="Notebook">Add Notebook</button>
+      </article>
+      <article class="product">
+        <h2>Pencil</h2>
+        <button type="button" data-product="Pencil">Add Pencil</button>
+      </article>
+    </section>
+    <section id="cart" aria-label="Shopping cart">
+      <h2>Cart (<span id="cart-count">0</span>)</h2>
+      <ul id="cart-items"><li>Cart is empty</li></ul>
+    </section>
+  </main>
+  <script>
+    const cart = new Map();
+    document.querySelectorAll('[data-product]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const name = button.dataset.product;
+        cart.set(name, (cart.get(name) || 0) + 1);
+        document.querySelector('#cart-count').textContent = [...cart.values()].reduce((sum, qty) => sum + qty, 0);
+        document.querySelector('#cart-items').innerHTML = [...cart.entries()]
+          .map(([product, quantity]) => `<li>${product} × ${quantity}</li>`).join('');
+      });
+    });
+  </script>
+</body>
+</html>

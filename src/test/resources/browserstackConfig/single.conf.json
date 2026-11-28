@@ -1,0 +1,22 @@
+{
+  "server": "hub-cloud.browserstack.com",
+  "capabilities": {
+    "build": "Cucumber Framework POC",
+    "name": "Single browser profile",
+    "browserstack.debug": true,
+    "browserstack.local": true,
+    "browserstack.networkLogs": true
+  },
+  "environments": [
+    {
+      "browser": "chrome",
+      "browser_version": "latest",
+      "os": "Windows",
+      "os_version": "11"
+    }
+  ],
+  "credentials": {
+    "username_env": "BROWSERSTACK_USERNAME",
+    "access_key_env": "BROWSERSTACK_ACCESS_KEY"
+  }
+}

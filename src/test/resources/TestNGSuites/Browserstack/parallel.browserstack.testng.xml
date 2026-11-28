@@ -1,0 +1,8 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="BrowserStack Parallel Suite" verbose="1" data-provider-thread-count="3">
+    <test name="BrowserStack Parallel Scenarios">
+        <classes>
+            <class name="com.rahulshinde.automation.runner.CucumberTestRunner"/>
+        </classes>
+    </test>
+</suite>
