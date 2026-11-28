@@ -1,0 +1,17 @@
+services:
+  tests:
+    build: .
+    environment:
+      RUN_MODE: ${RUN_MODE:-local}
+      BROWSER: ${BROWSER:-chrome}
+      HEADLESS: ${HEADLESS:-true}
+      DOCKER_BROWSER: "true"
+      CHROME_BINARY_PATH: /usr/bin/chromium
+      BROWSERSTACK_USERNAME: ${BROWSERSTACK_USERNAME:-}
+      BROWSERSTACK_ACCESS_KEY: ${BROWSERSTACK_ACCESS_KEY:-}
+      BROWSERSTACK_OS: ${BROWSERSTACK_OS:-Windows}
+      BROWSERSTACK_OS_VERSION: ${BROWSERSTACK_OS_VERSION:-11}
+      BROWSERSTACK_BROWSER_VERSION: ${BROWSERSTACK_BROWSER_VERSION:-latest}
+      BROWSERSTACK_BUILD: ${BROWSERSTACK_BUILD:-Cucumber Framework POC}
+    volumes:
+      - ./target:/workspace/target

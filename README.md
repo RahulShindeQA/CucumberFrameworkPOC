@@ -19,15 +19,16 @@ A public-safe Java automation example inspired by reusable patterns in an existi
 | Excel | `ExcelDataUtils`, `data/products.xlsx` scenario | Read workbook data to drive browser actions, and write workbook cells |
 | Test data, email, and JDBC | `TestDataFactory`, `ConfigReader`, `MailboxActions`, `DatabaseActions` | Dummy data, configuration, IMAPS read, guarded deletion, parameterized SQL |
 | Log4j2 | `ScenarioHooks`, `log4j2.xml` | Scenario lifecycle logging |
-| Jenkins and GitHub Actions | `Jenkinsfile`, `.github/workflows/ci.yml` | CI execution and publishing test/report artifacts |
+| Docker | `Dockerfile`, `compose.yaml` | Repeatable headless Chrome runs in a container, locally or in CI |
+| Jenkins and GitHub Actions | `Jenkinsfile`, `.github/workflows/ci.yml` | CI/CD triggers on pushes, pull requests, and successful GitHub deployments; report artifacts |
 
 ## Framework architecture
 
 ```mermaid
 flowchart LR
-    LOCALRUN["Local terminal<br/>mvn clean test"] --> MVN["Maven profile"]
-    JENKINS["Jenkins job<br/>RUN_MODE: local or BrowserStack"] --> MVN
-    GHA["GitHub Actions"] --> MVN
+    LOCALRUN["Local terminal<br/>Maven or Docker Compose"] --> MVN["Maven profile"]
+    JENKINS["Jenkins<br/>GitHub push webhook<br/>Maven or Docker"] --> MVN
+    GHA["GitHub Actions<br/>push / pull request / deployment success"] --> MVN
     MVN --> SUITE["TestNG suite XML"]
     FEATURES["Gherkin feature files"] --> RUNNER["CucumberTestRunner<br/>TestNG DataProvider"]
     SUITE --> RUNNER
@@ -58,7 +59,7 @@ flowchart LR
     COMMON -. "optional helpers" .-> OPTIONAL["MailboxActions / DatabaseActions"]
 ```
 
-Run with Maven from a local terminal or let Jenkins run the Maven job. In local mode, the browser opens on the machine executing the tests, such as your computer or a Jenkins agent. In BrowserStack mode, the test process starts the local tunnel and serves the demo page to a remote browser. GitHub Actions uses the same Maven path. UI scenarios pass from Gherkin through step definitions and page objects to the shared helpers. The Java Streams scenario runs without starting a browser. Mailbox and database helpers are available for examples but aren’t invoked by the included scenarios.
+Run with Maven or Docker Compose from a local terminal, or let Jenkins run the job. In local mode, the browser opens on the machine executing the tests, such as your computer or a Jenkins agent; the Docker run uses headless Chromium inside the container. In BrowserStack mode, the test process starts the local tunnel and serves the demo page to a remote browser. GitHub Actions runs the same Docker-based Maven suite on every push and pull request, and after a successful GitHub deployment event. UI scenarios pass from Gherkin through step definitions and page objects to the shared helpers. The Java Streams scenario runs without starting a browser. Mailbox and database helpers are available for examples but aren’t invoked by the included scenarios.
 
 ## Reusable helper methods
 
@@ -97,13 +98,21 @@ OTP parsing and application-specific popup behavior are not included because the
 
 ## Run it
 
-Requirements: Java 17+, Maven, and Chrome. Firefox and Edge are also supported by Selenium Manager.
+Requirements for a local Maven run: Java 17+, Maven, and Chrome. Firefox and Edge are also supported by Selenium Manager. The Docker image currently includes headless Chromium.
 
 The Cucumber TestNG adapter is pinned to the current 7.x line to preserve the TestNG runner style from the reference code. Cucumber 8 deprecates that adapter, so moving to Cucumber 8 later would also mean changing the runner. ExtentReports is included because it is part of the requested stack; its upstream project says it is being sunset.
 
 ```powershell
 mvn clean test
 ```
+
+To run the suite in a container instead, install Docker Desktop or Docker Engine with Compose and run:
+
+```powershell
+docker compose run --build --rm tests clean test
+```
+
+The image contains headless Chromium and its driver. Set `HEADLESS=false` in the shell environment only if the container has a display server; normal container runs should remain headless. Reports are written under the project `target/` directory on the host.
 
 This uses `TestNGSuites/Local/single.local.testng.xml`. Jenkins lets you select any of the six suite files and checks that its browser mode matches the selected run mode.
 
@@ -132,6 +141,17 @@ Set `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY` in the environment, th
 mvn clean test -Pbrowserstack
 ```
 
+For a container run in PowerShell, set those same environment variables and `RUN_MODE=browserstack`, then run:
+
+```powershell
+$env:RUN_MODE = "browserstack"
+$env:BROWSERSTACK_USERNAME = "your_username"
+$env:BROWSERSTACK_ACCESS_KEY = "your_access_key"
+docker compose run --build --rm tests clean test -Pbrowserstack
+```
+
+Use your own account values in the shell; don’t commit them to the repository.
+
 Choose a different suite by overriding the Maven property, for example:
 
 ```powershell
@@ -143,7 +163,9 @@ The test page is served from this machine. The run starts a BrowserStack Local t
 
 ### Jenkins
 
-The `Jenkinsfile` has a `RUN_MODE` choice for `local` or `browserstack`. Configure Jenkins tools named `Java 17` and `Maven`. For remote runs, add a Jenkins username/password credential with ID `browserstack`; the pipeline binds the two fields as environment variables and archives Cucumber, Extent, and screenshot outputs.
+The `Jenkinsfile` has `RUN_MODE` choices for `local` or `browserstack`, and `EXECUTION_ENV` choices for Maven on the agent or Docker. Configure Jenkins tools named `Java 17` and `Maven`; Docker runs also need Docker Engine and Compose on the agent. For remote runs, add a Jenkins username/password credential with ID `browserstack`; the pipeline binds the two fields as environment variables and archives Cucumber, Extent, and screenshot outputs. The `githubPush()` trigger starts the Jenkins job after pushes when the Jenkins GitHub plugin and repository webhook are configured. This sample does not deploy an application. To trigger checks after a real deployment in Jenkins, connect the deploy job to this test job or add a post-deployment stage.
+
+GitHub Actions already starts the checks automatically on pushes and pull requests. It also listens for a successful GitHub deployment event, so a connected deployment workflow can trigger the suite after deployment. The sample scenarios still use the bundled demo page; configure the deployed application URL and selectors to make them actual application smoke checks. In the GitHub Actions page, open the workflow run to see results and download its report artifacts. A normal push runs CI before deployment; the deployment event covers the post-deployment trigger.
 
 ### Mailbox helpers
 

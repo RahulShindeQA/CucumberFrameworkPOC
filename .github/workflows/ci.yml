@@ -3,16 +3,28 @@ name: Java Cucumber checks
 on:
   push:
   pull_request:
+  deployment_status:
 
 jobs:
   browser-tests:
+    if: github.event_name != 'deployment_status' || github.event.deployment_status.state == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build test image
+        run: docker compose build tests
+      - name: Run Cucumber scenarios in Docker
+        run: docker compose run --rm tests clean test
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-          cache: maven
-      - name: Run Cucumber scenarios
-        run: mvn --batch-mode clean test
+          name: cucumber-test-reports
+          path: |
+            target/cucumber-reports/
+            target/extent/
+            target/screenshots/
+            target/surefire-reports/
+          if-no-files-found: ignore

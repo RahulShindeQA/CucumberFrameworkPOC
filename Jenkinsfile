@@ -1,8 +1,13 @@
 pipeline {
     agent any
 
+    triggers {
+        githubPush()
+    }
+
     parameters {
         choice(name: 'RUN_MODE', choices: ['local', 'browserstack'], description: 'Choose where Selenium runs')
+        choice(name: 'EXECUTION_ENV', choices: ['maven', 'docker'], description: 'Choose whether Maven runs on the Jenkins agent or in Docker')
         choice(name: 'TESTNG_SUITE', choices: '''src/test/resources/TestNGSuites/Browserstack/local.browserstack.testng.xml
 src/test/resources/TestNGSuites/Browserstack/must.have.browserstack.testng.xml
 src/test/resources/TestNGSuites/Browserstack/parallel.browserstack.testng.xml
@@ -32,13 +37,21 @@ src/test/resources/TestNGSuites/Local/single.local.testng.xml''', description: '
                             usernameVariable: 'BROWSERSTACK_USERNAME',
                             passwordVariable: 'BROWSERSTACK_ACCESS_KEY'
                         )]) {
-                            withEnv(["TESTNG_SUITE=${params.TESTNG_SUITE}"]) {
-                                sh 'mvn --batch-mode clean test -Pbrowserstack -Dtestng.suite="$TESTNG_SUITE"'
+                            withEnv(["TESTNG_SUITE=${params.TESTNG_SUITE}", 'RUN_MODE=browserstack']) {
+                                if (params.EXECUTION_ENV == 'docker') {
+                                    sh 'docker compose run --rm tests clean test -Pbrowserstack -Dtestng.suite="$TESTNG_SUITE"'
+                                } else {
+                                    sh 'mvn --batch-mode clean test -Pbrowserstack -Dtestng.suite="$TESTNG_SUITE"'
+                                }
                             }
                         }
                     } else {
-                        withEnv(["TESTNG_SUITE=${params.TESTNG_SUITE}"]) {
-                            sh 'mvn --batch-mode clean test -Dtestng.suite="$TESTNG_SUITE"'
+                        withEnv(["TESTNG_SUITE=${params.TESTNG_SUITE}", 'RUN_MODE=local']) {
+                            if (params.EXECUTION_ENV == 'docker') {
+                                sh 'docker compose run --rm tests clean test -Dtestng.suite="$TESTNG_SUITE"'
+                            } else {
+                                sh 'mvn --batch-mode clean test -Dtestng.suite="$TESTNG_SUITE"'
+                            }
                         }
                     }
                 }

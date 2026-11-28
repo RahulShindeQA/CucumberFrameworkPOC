@@ -74,7 +74,7 @@ public final class DriverManager {
 		return switch (browser.toLowerCase(Locale.ROOT)) {
 		case "firefox" -> new FirefoxDriver(firefoxOptions(headless));
 		case "edge" -> new EdgeDriver(edgeOptions(headless));
-		case "chrome" -> new ChromeDriver(chromeOptions(headless));
+		case "chrome" -> new ChromeDriver(chromeOptions(headless, true));
 		default -> throw new IllegalArgumentException("Unsupported browser: " + browser);
 		};
 	}
@@ -96,7 +96,7 @@ public final class DriverManager {
 		MutableCapabilities capabilities = switch (browser.toLowerCase(Locale.ROOT)) {
 		case "firefox" -> firefoxOptions(false);
 		case "edge" -> edgeOptions(false);
-		case "chrome" -> chromeOptions(false);
+		case "chrome" -> chromeOptions(false, false);
 		default -> throw new IllegalArgumentException("Unsupported browser: " + browser);
 		};
 		capabilities.setCapability("browserstack.local", true);
@@ -115,9 +115,16 @@ public final class DriverManager {
 		return java.net.URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
 	}
 
-	private static ChromeOptions chromeOptions(boolean headless) {
+	private static ChromeOptions chromeOptions(boolean headless, boolean local) {
 		ChromeOptions options = new ChromeOptions();
 		options.addArguments("--window-size=1440,1000", "--disable-notifications");
+		if (local) {
+			if (Boolean.parseBoolean(ConfigReader.get("DOCKER_BROWSER", "false")))
+				options.addArguments("--no-sandbox", "--disable-dev-shm-usage");
+			String binaryPath = ConfigReader.get("CHROME_BINARY_PATH", null);
+			if (binaryPath != null && !binaryPath.isBlank())
+				options.setBinary(binaryPath);
+		}
 		if (headless)
 			options.addArguments("--headless=new");
 		return options;
